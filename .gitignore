@@ -1,0 +1,10 @@
+# Pacotes instalados pelo npm (cada um instala com "npm install")
+node_modules/
+
+# Configurações com senha: nunca vão pro GitHub
+.env
+
+# Dados e vídeos gerados pelo sistema
+dados/
+clipes/
+ferramentas/

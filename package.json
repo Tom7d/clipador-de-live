@@ -1,0 +1,20 @@
+{
+  "name": "clipador-de-live",
+  "version": "1.0.0",
+  "description": "Marque os melhores momentos durante a live e baixe só esses trechos do YouTube depois.",
+  "main": "src/servidor.js",
+  "scripts": {
+    "start": "node src/servidor.js",
+    "test": "node --test test/*.test.js"
+  },
+  "author": "Tom7D",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^5.1.0",
+    "ffmpeg-static": "^5.2.0"
+  }
+}

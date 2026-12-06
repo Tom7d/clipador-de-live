@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clipador de Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Painel do Clipador: escuro, com um botão de CLIPAR enorme
+   (fácil de apertar no celular no meio da live). */
+:root{--bg:#07090f;--card:#0f1422;--edge:rgba(255,255,255,.12);--ink:#eef3ff;--soft:#9aa3b8;--red:#ff3d57;--ice:#9fe7ff;--ok:#4dff9a;--warn:#ffc857}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+h1,h2{font-family:Unbounded,system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+header h1{font-size:22px}
+header small{color:var(--soft)}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:18px;padding:18px;margin-bottom:16px}
+.card h2{font-size:16px;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--soft);margin-bottom:6px}
+input{font:inherit;width:100%;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid var(--edge);background:#0a0e18;color:var(--ink)}
+input:focus,button:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.linha{display:flex;gap:10px;flex-wrap:wrap}
+.linha>*{flex:1 1 200px}
+button{font:inherit;font-weight:700;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--edge);background:#161c2c;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ice)}
+button:disabled{opacity:.5;cursor:default}
+button.principal{background:var(--ice);color:var(--bg);border-color:var(--ice)}
+#clipar{display:block;width:100%;min-height:150px;border:0;border-radius:24px;background:radial-gradient(circle at 30% 30%,#ff6b7f,var(--red));color:#fff;font-family:Unbounded,sans-serif;font-size:clamp(30px,7vw,48px);box-shadow:0 14px 40px rgba(255,61,87,.35);transition:transform .1s}
+#clipar:active{transform:scale(.97)}
+#clipar.flash{animation:flash .5s}
+@keyframes flash{50%{box-shadow:0 0 0 14px rgba(255,61,87,.25)}}
+.dica{font-size:13px;color:var(--soft);margin:8px 0 0}
+.mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.status-live{font-size:14px;color:var(--soft);margin-top:10px}
+.status-live b{color:var(--ink)}
+ol{list-style:none;padding:0;margin:0}
+.clipe{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--edge)}
+.clipe:first-child{border-top:0}
+.clipe .t{font-family:Unbounded,sans-serif;font-size:15px;white-space:nowrap}
+.clipe .info small{display:block;color:var(--soft);font-size:13px}
+.clipe .acoes{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.clipe .acoes button{min-height:38px;padding:0 12px;font-size:14px}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid}
+.marcado{color:var(--soft);border-color:var(--edge)}.baixando{color:var(--warn);border-color:var(--warn)}.pronto{color:var(--ok);border-color:var(--ok)}.erro{color:var(--red);border-color:var(--red)}
+.erro-msg{grid-column:2/-1;color:var(--red);font-size:13px}
+.vazio{color:var(--soft);text-align:center;padding:20px 0}
+#aviso{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b2235;border:1px solid var(--edge);padding:12px 18px;border-radius:12px;font-weight:600}
+@media(max-width:560px){.clipe{grid-template-columns:auto minmax(0,1fr)}.clipe .acoes{grid-column:1/-1;justify-content:flex-start}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Clipador de Live</h1><small>Marque agora, baixe depois.</small></div>
+    <button id="sair" type="button" hidden>Sair</button>
+  </header>
+
+  <!-- 1. Entrar com a senha -->
+  <section class="card" id="telaEntrar">
+    <h2>Entrar no painel</h2>
+    <form id="formEntrar" class="linha">
+      <div><label for="nome">Seu nome</label><input id="nome" placeholder="Ex.: Mod João" maxlength="30" required></div>
+      <div><label for="senha">Senha do painel</label><input id="senha" type="password" required></div>
+      <div style="flex:0 0 auto;align-self:end"><button class="principal" type="submit">Entrar</button></div>
+    </form>
+    <p class="dica" id="erroEntrar" aria-live="polite"></p>
+  </section>
+
+  <div id="telaPainel" hidden>
+    <!-- 2. Qual live -->
+    <section class="card">
+      <h2>Live</h2>
+      <form id="formLive" class="linha">
+        <div><label for="url">Link da live no YouTube</label><input id="url" placeholder="https://www.youtube.com/watch?v=..."></div>
+        <div style="flex:0 0 auto;align-self:end"><button type="submit">Começar nova live</button></div>
+      </form>
+      <p class="status-live" id="statusLive"></p>
+      <button id="comecou" type="button">A live começou agora</button>
+      <p class="dica">Opcional: se ninguém apertar, o Clipador pergunta pro YouTube a hora de início quando for baixar.</p>
+    </section>
+
+    <!-- 3. O botão principal -->
+    <section class="card">
+      <button id="clipar" type="button">CLIPAR</button>
+      <p class="dica">Atalho: aperte a tecla <b>C</b> (fora das caixas de texto).</p>
+      <div class="mini">
+        <div><label for="antes">Segundos antes</label><input id="antes" type="number" min="5" max="600"></div>
+        <div><label for="depois">Segundos depois</label><input id="depois" type="number" min="5" max="600"></div>
+      </div>
+      <div style="margin-top:10px"><label for="nota">Nota do próximo clipe (opcional)</label><input id="nota" maxlength="80" placeholder="Ex.: jogada insana no boss"></div>
+    </section>
+
+    <!-- 4. Lista de clipes -->
+    <section class="card">
+      <div class="linha" style="align-items:center;margin-bottom:8px">
+        <h2 style="margin:0">Clipes marcados</h2>
+        <div style="flex:0 0 auto"><button class="principal" id="baixar" type="button">Baixar clipes</button></div>
+      </div>
+      <ol id="lista"></ol>
+    </section>
+  </div>
+</div>
+<div id="aviso" hidden role="status"></div>
+
+<script>
+// =====================================================================
+// Painel do Clipador: o JavaScript que roda no navegador
+// ---------------------------------------------------------------------
+// Ele conversa com o servidor por "fetch" (pedidos pela internet).
+// A cada 3 segundos pergunta o estado de novo, assim o streamer e os
+// moderadores veem os mesmos clipes em tempo real.
+// =====================================================================
+{
+const $ = (id) => document.getElementById(id); // atalho pra pegar elementos pelo id
+let senha = '';
+let estado = null;
+
+// localStorage guarda o nome e a senha no navegador pra não digitar sempre.
+// try/catch: se o navegador bloquear, o painel funciona do mesmo jeito.
+try { $('nome').value = localStorage.getItem('clip-nome') || ''; senha = localStorage.getItem('clip-senha') || ''; } catch {}
+
+// Toda conversa com o servidor passa por aqui, já com a senha junto.
+async function api(caminho, metodo = 'GET', corpo) {
+  const resposta = await fetch(caminho, {
+    method: metodo,
+    headers: { 'Content-Type': 'application/json', 'x-senha': senha },
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  });
+  if (resposta.status === 204) return null;
+  const json = await resposta.json().catch(() => ({}));
+  if (!resposta.ok) throw new Error(json.erro || 'Algo deu errado.');
+  return json;
+}
+
+function avisar(texto) {
+  $('aviso').textContent = texto;
+  $('aviso').hidden = false;
+  clearTimeout(avisar.t);
+  avisar.t = setTimeout(() => { $('aviso').hidden = true; }, 2500);
+}
+
+function formatar(s) { // 125 -> "00:02:05"
+  s = Math.max(0, Math.floor(s));
+  return [s / 3600, (s % 3600) / 60, s % 60].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':');
+}
+
+// ---------- Entrar ----------
+$('formEntrar').addEventListener('submit', async (e) => {
+  e.preventDefault(); // impede a página de recarregar
+  senha = $('senha').value;
+  try {
+    await carregar();
+    try { localStorage.setItem('clip-nome', $('nome').value); localStorage.setItem('clip-senha', senha); } catch {}
+  } catch (erro) { $('erroEntrar').textContent = erro.message; }
+});
+$('sair').addEventListener('click', () => {
+  try { localStorage.removeItem('clip-senha'); } catch {}
+  senha = ''; location.reload();
+});
+
+// ---------- Desenhar a tela com o estado atual ----------
+async function carregar() {
+  estado = await api('/api/estado');
+  $('telaEntrar').hidden = true;
+  $('telaPainel').hidden = false;
+  $('sair').hidden = false;
+  if (!$('antes').value) $('antes').value = estado.padrao.antes;
+  if (!$('depois').value) $('depois').value = estado.padrao.depois;
+  desenhar();
+}
+
+function desenhar() {
+  const { live, clipes, baixando } = estado;
+  if (document.activeElement !== $('url')) $('url').value = live.url;
+  $('statusLive').innerHTML = '';
+  const status = document.createElement('span');
+  status.innerHTML = live.inicio ? 'Começou às <b></b>' : 'Hora de início: <b>ainda não marcada</b>';
+  if (live.inicio) status.querySelector('b').textContent = new Date(live.inicio).toLocaleTimeString('pt-BR');
+  $('statusLive').append(status);
+
+  $('baixar').disabled = baixando || !clipes.some((c) => c.status !== 'pronto');
+  $('baixar').textContent = baixando ? 'Baixando...' : 'Baixar clipes';
+
+  const lista = $('lista');
+  lista.innerHTML = '';
+  if (!clipes.length) {
+    lista.innerHTML = '<li class="vazio">Nenhum clipe ainda. Aperte CLIPAR nos melhores momentos.</li>';
+    return;
+  }
+  // Mostra do mais novo pro mais antigo.
+  [...clipes].reverse().forEach((c) => {
+    const li = document.createElement('li');
+    li.className = 'clipe';
+    // Se já sabemos o começo da live, mostramos o ponto no vídeo; senão, a hora do clique.
+    const ponto = live.inicio ? formatar((c.hora - live.inicio) / 1000) : new Date(c.hora).toLocaleTimeString('pt-BR');
+    li.innerHTML = `
+      <span class="t"></span>
+      <div class="info"><b class="nota"></b><small></small></div>
+      <div class="acoes">
+        <span class="tag ${c.status}"></span>
+        <button type="button" data-acao="nota">Nota</button>
+        ${c.status === 'pronto' ? '<button type="button" data-acao="baixar">Baixar vídeo</button>' : ''}
+        <button type="button" data-acao="apagar" aria-label="Apagar clipe">Apagar</button>
+      </div>`;
+    // textContent: o texto que as pessoas digitaram nunca vira código na página.
+    li.querySelector('.t').textContent = ponto;
+    li.querySelector('.nota').textContent = c.nota || 'Sem nota';
+    li.querySelector('small').textContent = `por ${c.quem} · ${c.antes}s antes, ${c.depois}s depois`;
+    li.querySelector('.tag').textContent = { marcado: 'Marcado', baixando: 'Baixando', pronto: 'Pronto', erro: 'Erro' }[c.status];
+    if (c.erro) {
+      const msg = document.createElement('span');
+      msg.className = 'erro-msg';
+      msg.textContent = c.erro;
+      li.append(msg);
+    }
+    li.dataset.id = c.id;
+    lista.append(li);
+  });
+}
+
+// ---------- Ações ----------
+async function clipar() {
+  try {
+    await api('/api/clipar', 'POST', {
+      quem: $('nome').value || 'Alguém',
+      nota: $('nota').value,
+      antes: $('antes').value,
+      depois: $('depois').value,
+    });
+    $('nota').value = '';
+    $('clipar').classList.remove('flash'); void $('clipar').offsetWidth; $('clipar').classList.add('flash');
+    avisar('Clipe marcado!');
+    await carregar();
+  } catch (erro) { avisar(erro.message); }
+}
+$('clipar').addEventListener('click', clipar);
+
+// Atalho de teclado: C clipa, desde que a pessoa não esteja digitando.
+addEventListener('keydown', (e) => {
+  const digitando = ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName);
+  if (!digitando && !$('telaPainel').hidden && e.key.toLowerCase() === 'c' && !e.repeat) clipar();
+});
+
+$('formLive').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (estado.clipes.length && !window.confirmarNova) {
+    window.confirmarNova = true;
+    return avisar('Isso apaga os clipes da live atual. Clique de novo pra confirmar.');
+  }
+  window.confirmarNova = false;
+  try { estado = await api('/api/nova-live', 'POST', { url: $('url').value }); await carregar(); avisar('Live nova pronta!'); }
+  catch (erro) { avisar(erro.message); }
+});
+
+$('comecou').addEventListener('click', async () => {
+  try { await api('/api/live/comecou', 'POST'); await carregar(); avisar('Início da live marcado.'); }
+  catch (erro) { avisar(erro.message); }
+});
+
+$('baixar').addEventListener('click', async () => {
+  try { await api('/api/baixar', 'POST'); avisar('Baixando os clipes...'); await carregar(); }
+  catch (erro) { avisar(erro.message); }
+});
+
+// Um único "ouvinte" pra todos os botões da lista (mais leve que um por botão).
+$('lista').addEventListener('click', async (e) => {
+  const botao = e.target.closest('button');
+  if (!botao) return;
+  const id = botao.closest('li').dataset.id;
+  const clipe = estado.clipes.find((c) => c.id === id);
+  try {
+    if (botao.dataset.acao === 'apagar') {
+      if (botao.dataset.certeza !== 'sim') { botao.dataset.certeza = 'sim'; botao.textContent = 'Confirmar?'; return; }
+      await api(`/api/clipes/${id}`, 'DELETE');
+    }
+    if (botao.dataset.acao === 'nota') {
+      const nova = window.prompt ? prompt('Nota do clipe:', clipe.nota) : null;
+      if (nova !== null) await api(`/api/clipes/${id}`, 'PATCH', { nota: nova });
+    }
+    if (botao.dataset.acao === 'baixar') {
+      // Baixa o vídeo com a senha e salva no PC/celular.
+      const resposta = await fetch(`/clipes/${encodeURIComponent(clipe.arquivo)}`, { headers: { 'x-senha': senha } });
+      if (!resposta.ok) throw new Error('Não consegui baixar o vídeo.');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(await resposta.blob());
+      link.download = clipe.arquivo;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    }
+    await carregar();
+  } catch (erro) { avisar(erro.message); }
+});
+
+// A cada 3 segundos, atualiza a lista (pra ver os clipes dos outros).
+setInterval(() => { if (senha && !$('telaPainel').hidden) carregar().catch(() => {}); }, 3000);
+
+// Se já tinha senha salva, tenta entrar direto.
+if (senha) carregar().catch(() => { $('erroEntrar').textContent = 'Entre de novo.'; });
+}
+</script>
+</body>
+</html>
