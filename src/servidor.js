@@ -27,6 +27,11 @@ const ANTES_PADRAO = Number(process.env.SEGUNDOS_ANTES) || 60;
 const DEPOIS_PADRAO = Number(process.env.SEGUNDOS_DEPOIS) || 30;
 const PASTA_CLIPES = path.join(__dirname, '..', 'clipes');
 
+// Marca d'água: o crédito do autor fica preso ao funcionamento.
+// A página do painel confere esta assinatura; quem apagar o crédito quebra o painel.
+const MARCA = '🦊 Tom7D';
+const ASSINATURA = [...MARCA].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
+
 // Sem senha (ou com a senha de exemplo) qualquer um clipava. Então paramos.
 if (!SENHA || SENHA === 'troque-esta-senha') {
   console.error('Defina uma SENHA_PAINEL de verdade no arquivo .env antes de iniciar.');
@@ -83,7 +88,7 @@ function guardar() { dados.salvar(estado); }
 
 // Devolve tudo o que o painel precisa mostrar.
 app.get('/api/estado', (req, res) => {
-  res.json({ ...estado, baixando, padrao: { antes: ANTES_PADRAO, depois: DEPOIS_PADRAO } });
+  res.json({ ...estado, baixando, marca: MARCA, assinatura: ASSINATURA, padrao: { antes: ANTES_PADRAO, depois: DEPOIS_PADRAO } });
 });
 
 // Começa uma live nova: guarda o link e limpa os clipes da live anterior.
@@ -198,7 +203,7 @@ app.get('/clipes/:arquivo', (req, res) => {
 // Se foi só "importado" (nos testes), não liga.
 if (require.main === module) {
   app.listen(PORTA, () => {
-    console.log(`Clipador ligado! Abra http://localhost:${PORTA}`);
+    console.log(`Clipador de Live ${MARCA} ligado! Abra http://localhost:${PORTA}`);
   });
 }
 

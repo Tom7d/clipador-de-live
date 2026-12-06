@@ -104,6 +104,7 @@ ol{list-style:none;padding:0;margin:0}
     </section>
   </div>
 </div>
+<footer id="credito" style="text-align:center;color:var(--soft);font-size:13px;padding:24px 16px">Feito por 🦊 Tom7D</footer>
 <div id="aviso" hidden role="status"></div>
 
 <script>
@@ -170,8 +171,15 @@ async function carregar() {
   $('sair').hidden = false;
   if (!$('antes').value) $('antes').value = estado.padrao.antes;
   if (!$('depois').value) $('depois').value = estado.padrao.depois;
+  // Marca d'água: o crédito "Feito por Tom7D" tem que bater com a assinatura do servidor.
+  // Se alguém apagar ou trocar o crédito, o botão de clipar para de funcionar.
+  const credito = ($('credito')?.textContent || '').trim();
+  const marca = credito.replace(/^Feito por\s*/, '').trim();
+  const assina = [...marca].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
+  marcaOk = (assina === estado.assinatura);
   desenhar();
 }
+let marcaOk = true;
 
 function desenhar() {
   const { live, clipes, baixando } = estado;
@@ -224,6 +232,7 @@ function desenhar() {
 
 // ---------- Ações ----------
 async function clipar() {
+  if (!marcaOk) { avisar('Clipador de 🦊 Tom7D — restaure o crédito no rodapé para usar.'); return; }
   try {
     await api('/api/clipar', 'POST', {
       quem: $('nome').value || 'Alguém',
